@@ -2,4 +2,5 @@
 export const VIEW_IDS = {
 	matrix: "bc-matrix-view",
 	tree: "bc-tree-view",
+	graph: "bc-graph-view",
 };

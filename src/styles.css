@@ -189,3 +189,72 @@ Outputs to /styles.css, for Obsidian to use.
 	border-radius: 4px;
 	margin-bottom: 12px;
 }
+
+/* Graph view: ancestors above, descendants below the active note */
+.BC-graph-view {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+.BC-graph-view .nav-buttons-container {
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.BC-graph-view-control {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-1);
+}
+
+.BC-graph-view-control-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.BC-graph-view-notice {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	padding: var(--size-2-2) var(--size-4-2);
+}
+
+.BC-graph-view-scroller {
+	flex: 1;
+	overflow: auto;
+	font-size: var(--font-ui-medium);
+}
+
+.BC-graph-view-canvas {
+	position: relative;
+	margin: auto;
+}
+
+.BC-graph-view-edges {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.BC-graph-view-edges polyline {
+	fill: none;
+	stroke: var(--text-faint);
+	stroke-width: 1.5;
+}
+
+.BC-graph-view-node {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	white-space: nowrap;
+	border-radius: var(--radius-l);
+	background: var(--background-secondary);
+}
+
+.BC-graph-view-node.is-active {
+	background: var(--background-primary);
+	box-shadow: 0 0 0 2px var(--interactive-accent);
+	font-weight: var(--font-semibold);
+}

@@ -29,7 +29,7 @@
 		useViewSettings,
 		type ViewSettingsSlice,
 	} from "src/stores/use_view_settings.svelte";
-	import type { TreePanelSettings } from "src/views/tree_panel_settings";
+	import type { TreePanelSettings } from "src/views/tree";
 	import SearchToggleButton from "../button/SearchToggleButton.svelte";
 
 	let {

@@ -2,12 +2,14 @@ import type { ViewStateResult, WorkspaceLeaf } from "obsidian";
 import { debounce, ItemView } from "obsidian";
 import TreeViewComponent from "src/components/side_views/TreeView.svelte";
 import { VIEW_IDS } from "src/const/views";
+import type { BreadcrumbsSettings } from "src/interfaces/settings";
 import type BreadcrumbsPlugin from "src/main";
 import { BCEvent } from "src/main";
 import type { ViewSettingsSlice } from "src/stores/use_view_settings.svelte";
 import { mount, unmount } from "svelte";
-import type { TreePanelSettings } from "./tree_panel_settings";
-import { tree_panel_settings } from "./tree_panel_settings";
+import { panel_settings } from "./panel_settings";
+
+export type TreePanelSettings = BreadcrumbsSettings["views"]["side"]["tree"];
 
 /**
  * Each Tree view panel keeps its own settings in the workspace layout
@@ -23,7 +25,7 @@ export class TreeView extends ItemView {
 	constructor(leaf: WorkspaceLeaf, plugin: BreadcrumbsPlugin) {
 		super(leaf);
 		this.plugin = plugin;
-		this.settings = tree_panel_settings(
+		this.settings = panel_settings(
 			plugin.settings.views.side.tree,
 			undefined,
 		);
@@ -45,7 +47,7 @@ export class TreeView extends ItemView {
 	}
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
-		this.settings = tree_panel_settings(
+		this.settings = panel_settings(
 			this.plugin.settings.views.side.tree,
 			(state as { settings?: unknown } | null)?.settings,
 		);
