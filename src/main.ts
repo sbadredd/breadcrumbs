@@ -35,7 +35,6 @@ import { reactive_settings } from "./stores/reactive_settings.svelte";
 import { EdgeFieldSuggestor } from "./suggestor/edge_fields";
 import { deep_merge_objects } from "./utils/objects";
 import { Timer } from "./utils/timer";
-import { GraphView } from "./views/graph";
 import { cleanup_page_views, redraw_page_views } from "./views/page";
 import { TreeView } from "./views/tree";
 
@@ -310,10 +309,6 @@ export default class BreadcrumbsPlugin extends Plugin {
 				VIEW_IDS.tree,
 				(leaf) => new TreeView(leaf, this),
 			);
-			this.registerView(
-				VIEW_IDS.graph,
-				(leaf) => new GraphView(leaf, this),
-			);
 		});
 
 		// Codeblocks
@@ -457,11 +452,7 @@ export default class BreadcrumbsPlugin extends Plugin {
 	// SOURCE: https://docs.obsidian.md/Plugins/User+interface/Views
 	async activateView(
 		view_id: string,
-		options?: {
-			side?: "left" | "right";
-			new_panel?: boolean;
-			below_note?: boolean;
-		},
+		options?: { side?: "left" | "right"; new_panel?: boolean },
 	) {
 		const { workspace } = this.app;
 
@@ -469,11 +460,7 @@ export default class BreadcrumbsPlugin extends Plugin {
 		let leaf: WorkspaceLeaf | null = null;
 		const leaves = workspace.getLeavesOfType(view_id);
 
-		if (options?.below_note) {
-			// A new pane under the current note, in the main area.
-			leaf = workspace.getLeaf("split", "horizontal");
-			await leaf.setViewState({ type: view_id, active: true });
-		} else if (options?.new_panel) {
+		if (options?.new_panel) {
 			// An extra panel, stacked below the existing ones in the sidebar.
 			leaf =
 				options.side === "left"

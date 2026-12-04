@@ -190,70 +190,68 @@ Outputs to /styles.css, for Obsidian to use.
 	margin-bottom: 12px;
 }
 
-/* Graph view: ancestors above, descendants below the active note */
-.BC-graph-view {
-	display: flex;
-	flex-direction: column;
-	height: 100%;
+/* Graph below the note: ancestors above it, descendants below */
+.BC-note-graph-container {
+	padding: var(--size-4-4) var(--file-margins);
 }
 
-.BC-graph-view .nav-buttons-container {
+.BC-note-graph {
+	border-top: var(--border-width) solid var(--background-modifier-border);
+	padding-top: var(--size-4-2);
+}
+
+.BC-note-graph-controls {
+	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--size-4-2);
+	gap: var(--size-4-4);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
 }
 
-.BC-graph-view-control {
+.BC-note-graph-control {
 	display: flex;
 	align-items: center;
 	gap: var(--size-2-1);
 }
 
-.BC-graph-view-control-label {
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
-}
-
-.BC-graph-view-notice {
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
-	padding: var(--size-2-2) var(--size-4-2);
-}
-
-.BC-graph-view-scroller {
-	flex: 1;
+.BC-note-graph-scroller {
 	overflow: auto;
-	font-size: var(--font-ui-medium);
+	max-height: 60vh;
 }
 
-.BC-graph-view-canvas {
+.BC-note-graph-canvas {
 	position: relative;
-	margin: auto;
+	margin: 0 auto;
+	min-height: 40px;
 }
 
-.BC-graph-view-edges {
+.BC-note-graph-edges {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
 }
 
-.BC-graph-view-edges polyline {
-	fill: none;
+.BC-note-graph-edges line {
 	stroke: var(--text-faint);
 	stroke-width: 1.5;
 }
 
-.BC-graph-view-node {
+.BC-note-graph-node {
 	position: absolute;
-	display: flex;
-	align-items: center;
-	justify-content: center;
 	white-space: nowrap;
+	padding: var(--size-2-1) var(--size-4-2);
 	border-radius: var(--radius-l);
 	background: var(--background-secondary);
 }
 
-.BC-graph-view-node.is-active {
+.BC-note-graph-node.is-unplaced {
+	visibility: hidden;
+	left: 0;
+	top: 0;
+}
+
+.BC-note-graph-node.is-active {
 	background: var(--background-primary);
 	box-shadow: 0 0 0 2px var(--interactive-accent);
 	font-weight: var(--font-semibold);

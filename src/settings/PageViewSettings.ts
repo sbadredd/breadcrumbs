@@ -19,4 +19,18 @@ export const _add_settings_page_views = (
 			},
 		},
 	});
+
+	new_setting(container_el, {
+		name: "Graph below the note",
+		desc: "Show a top-down graph after the note's content: ancestors above it, descendants below",
+		toggle: {
+			value: plugin.settings.views.page.graph.enabled,
+			cb: async (value) => {
+				plugin.settings.views.page.graph.enabled = value;
+
+				await plugin.commitSettings("none");
+				redraw_page_views(plugin);
+			},
+		},
+	});
 };

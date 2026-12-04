@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 
 // page.ts mounts a Svelte component; the decision under test doesn't need it.
 vi.mock("src/components/page_views/index.svelte", () => ({ default: {} }));
+vi.mock("src/components/page_views/NoteGraph.svelte", () => ({ default: {} }));
 
 const state = {
 	mode: "preview",

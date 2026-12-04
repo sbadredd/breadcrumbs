@@ -191,6 +191,13 @@ export const DEFAULT_SETTINGS: BreadcrumbsSettings = {
 					year: false,
 				},
 			},
+			graph: {
+				enabled: false,
+				up_group_labels: ["ups"],
+				down_group_labels: ["downs"],
+				up_depth: 3,
+				down_depth: 1,
+			},
 		},
 		side: {
 			matrix: {

@@ -88,7 +88,15 @@ export interface NeighbourhoodLayout {
 		width: number;
 		height: number;
 	}[];
-	edges: { from: string; to: string; points: { x: number; y: number }[] }[];
+	/** A straight line from (x1, y1) on `from` to (x2, y2) on `to`. */
+	edges: {
+		from: string;
+		to: string;
+		x1: number;
+		y1: number;
+		x2: number;
+		y2: number;
+	}[];
 	width: number;
 	height: number;
 }
@@ -124,12 +132,21 @@ export function layout_neighbourhood(
 			};
 			return { path, x: n.x, y: n.y, width: n.width, height: n.height };
 		}),
-		edges: neighbourhood.edges.map(({ from, to }) => ({
-			from,
-			to,
-			points: (g.edge(from, to) as { points: { x: number; y: number }[] })
-				.points,
-		})),
+		// Straight lines between the facing sides of the two nodes (dagre's own
+		// edge routes bend; we only use it to place the nodes).
+		edges: neighbourhood.edges.map(({ from, to }) => {
+			const a = g.node(from) as { x: number; y: number; height: number };
+			const b = g.node(to) as { x: number; y: number; height: number };
+			const down = a.y <= b.y ? 1 : -1;
+			return {
+				from,
+				to,
+				x1: a.x,
+				y1: a.y + (down * a.height) / 2,
+				x2: b.x,
+				y2: b.y - (down * b.height) / 2,
+			};
+		}),
 		width: graph_label.width ?? 0,
 		height: graph_label.height ?? 0,
 	};

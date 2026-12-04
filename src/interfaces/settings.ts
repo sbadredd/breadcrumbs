@@ -166,6 +166,15 @@ export interface BreadcrumbsSettings {
 					year: boolean;
 				};
 			};
+
+			/** Top-down graph below the note: ancestors above it, descendants below. */
+			graph: {
+				enabled: boolean;
+				up_group_labels: string[];
+				down_group_labels: string[];
+				up_depth: number;
+				down_depth: number;
+			};
 		};
 		side: {
 			matrix: {

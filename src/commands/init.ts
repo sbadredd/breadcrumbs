@@ -43,13 +43,6 @@ export function init_all_commands(plugin: BreadcrumbsPlugin) {
 	});
 
 	plugin.addCommand({
-		id: "open-graph-view-below-note",
-		name: "Open graph view below the note",
-		callback: () =>
-			plugin.activateView(VIEW_IDS.graph, { below_note: true }),
-	});
-
-	plugin.addCommand({
 		id: "create-list-index",
 		name: "Create list index",
 		checkCallback: (checking) => {

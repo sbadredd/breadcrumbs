@@ -168,6 +168,13 @@ describe("layout_neighbourhood", () => {
 		expect(y("lean.md")).toBeGreaterThan(y("autoformalization.md"));
 		expect(l.width).toBeGreaterThan(0);
 		expect(l.height).toBeGreaterThan(0);
-		expect(l.edges.every((e) => e.points.length >= 2)).toBe(true);
+		// Straight lines from a parent's bottom edge to its child's top edge.
+		const e = l.edges.find(
+			(x) =>
+				x.from === "formal language theory.md" &&
+				x.to === "autoformalization.md",
+		)!;
+		expect(e.y1).toBe(y("formal language theory.md") + 14);
+		expect(e.y2).toBe(y("autoformalization.md") - 14);
 	});
 });
