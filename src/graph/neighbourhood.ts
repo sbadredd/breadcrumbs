@@ -88,20 +88,14 @@ export interface NeighbourhoodLayout {
 		width: number;
 		height: number;
 	}[];
-	/** A straight line from (x1, y1) on `from` to (x2, y2) on `to`. */
-	edges: {
-		from: string;
-		to: string;
-		x1: number;
-		y1: number;
-		x2: number;
-		y2: number;
-	}[];
 	width: number;
 	height: number;
 }
 
-/** Top-down layered layout (via dagre), parents above children. */
+/**
+ * Top-down layered layout (via dagre), parents above children. Only node
+ * positions are used: the view draws its own straight edges.
+ */
 export function layout_neighbourhood(
 	neighbourhood: Neighbourhood,
 	size_of: (path: string) => { width: number; height: number },
@@ -109,8 +103,8 @@ export function layout_neighbourhood(
 	const g = new Graph();
 	g.setGraph({
 		rankdir: "TB",
-		nodesep: 24,
-		ranksep: 56,
+		nodesep: 20,
+		ranksep: 48,
 		marginx: 32,
 		marginy: 32,
 	});
@@ -131,21 +125,6 @@ export function layout_neighbourhood(
 				height: number;
 			};
 			return { path, x: n.x, y: n.y, width: n.width, height: n.height };
-		}),
-		// Straight lines between the facing sides of the two nodes (dagre's own
-		// edge routes bend; we only use it to place the nodes).
-		edges: neighbourhood.edges.map(({ from, to }) => {
-			const a = g.node(from) as { x: number; y: number; height: number };
-			const b = g.node(to) as { x: number; y: number; height: number };
-			const down = a.y <= b.y ? 1 : -1;
-			return {
-				from,
-				to,
-				x1: a.x,
-				y1: a.y + (down * a.height) / 2,
-				x2: b.x,
-				y2: b.y - (down * b.height) / 2,
-			};
 		}),
 		width: graph_label.width ?? 0,
 		height: graph_label.height ?? 0,

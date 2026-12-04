@@ -190,7 +190,8 @@ Outputs to /styles.css, for Obsidian to use.
 	margin-bottom: 12px;
 }
 
-/* Graph below the note: ancestors above it, descendants below */
+/* Graph below the note: ancestors above it, descendants below. Styled like
+   Obsidian's own graph view (its --graph-* theme colours). */
 .BC-note-graph-container {
 	padding: var(--size-4-4) var(--file-margins);
 }
@@ -215,44 +216,87 @@ Outputs to /styles.css, for Obsidian to use.
 	gap: var(--size-2-1);
 }
 
-.BC-note-graph-scroller {
-	overflow: auto;
-	max-height: 60vh;
+.BC-note-graph-viewport {
+	position: relative;
+	overflow: hidden;
+	min-height: 120px;
+	cursor: grab;
+	touch-action: none;
+}
+
+.BC-note-graph-viewport.is-dragging {
+	cursor: grabbing;
 }
 
 .BC-note-graph-canvas {
-	position: relative;
-	margin: 0 auto;
-	min-height: 40px;
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: 0 0;
 }
 
 .BC-note-graph-edges {
 	position: absolute;
 	inset: 0;
+	overflow: visible;
 	pointer-events: none;
 }
 
 .BC-note-graph-edges line {
-	stroke: var(--text-faint);
+	stroke: var(--graph-line);
+	stroke-width: 1;
+	transition: opacity 120ms, stroke 120ms;
+}
+
+.BC-note-graph-edges line.is-highlighted {
+	stroke: var(--graph-node-focused, var(--interactive-accent));
 	stroke-width: 1.5;
 }
 
 .BC-note-graph-node {
 	position: absolute;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
 	white-space: nowrap;
-	padding: var(--size-2-1) var(--size-4-2);
-	border-radius: var(--radius-l);
-	background: var(--background-secondary);
+	font-size: var(--font-ui-small);
+	cursor: default;
+	transition: opacity 120ms;
+}
+
+.BC-note-graph-node .internal-link {
+	padding: 2px var(--size-2-2);
+	text-decoration: none;
+}
+
+.BC-note-graph-dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--graph-node);
+}
+
+.BC-note-graph-node.is-active .BC-note-graph-dot {
+	width: 16px;
+	height: 16px;
+	background: var(--graph-node-focused, var(--interactive-accent));
+}
+
+.BC-note-graph-node.is-active {
+	font-weight: var(--font-semibold);
+}
+
+.BC-note-graph-node:hover .BC-note-graph-dot {
+	background: var(--graph-node-focused, var(--interactive-accent));
+}
+
+.BC-note-graph-node.is-faded,
+.BC-note-graph-edges line.is-faded {
+	opacity: 0.25;
 }
 
 .BC-note-graph-node.is-unplaced {
 	visibility: hidden;
 	left: 0;
 	top: 0;
-}
-
-.BC-note-graph-node.is-active {
-	background: var(--background-primary);
-	box-shadow: 0 0 0 2px var(--interactive-accent);
-	font-weight: var(--font-semibold);
 }

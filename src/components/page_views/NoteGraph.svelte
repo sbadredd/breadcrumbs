@@ -24,6 +24,11 @@
 
 	/** Beyond this, the graph gets unreadable (and slow to lay out). */
 	const MAX_NODES = 150;
+	/** Dot radii, matching the CSS sizes of `.BC-note-graph-dot`. */
+	const DOT_RADIUS = 5;
+	const ACTIVE_DOT_RADIUS = 8;
+	const MIN_ZOOM = 0.3;
+	const MAX_ZOOM = 3;
 
 	// svelte-ignore state_referenced_locally — `plugin` is a constant singleton per instance
 	const settings = useViewSettings(plugin, {
@@ -58,11 +63,11 @@
 	const display_of = (path: string) =>
 		Paths.drop_ext(path).split("/").pop() ?? path;
 
+	// --- Measure, then lay out ---------------------------------------------
 	// Nodes are first rendered unplaced, styled by Supercharged Links (if
 	// installed: it adds icons and colours), then measured, so the layout fits
 	// their real size.
 	let canvas: HTMLDivElement | undefined = $state();
-	let scroller: HTMLDivElement | undefined = $state();
 	let sizes: Map<string, { width: number; height: number }> | undefined =
 		$state();
 
@@ -121,15 +126,91 @@
 		new Map(graph_layout?.nodes.map((node) => [node.path, node])),
 	);
 
-	// Scroll so this note is centred whenever the graph changes.
+	/** Centre of a node's dot: the dot sits at the top of the node box. */
+	const dot_of = (path: string) => {
+		const node = placed.get(path)!;
+		const r = path === file_path ? ACTIVE_DOT_RADIUS : DOT_RADIUS;
+		return { x: node.x, y: node.y - node.height / 2 + r };
+	};
+
+	// --- Pan & zoom --------------------------------------------------------
+	// Drag the background to pan; pinch or Cmd/Ctrl + scroll to zoom. A plain
+	// scroll keeps scrolling the note.
+	let viewport: HTMLDivElement | undefined = $state();
+	let pan = $state({ x: 0, y: 0 });
+	let zoom = $state(1);
+	let drag: { x: number; y: number; pan_x: number; pan_y: number } | null =
+		null;
+	let dragging = $state(false);
+
+	// Centre this note whenever the graph changes.
 	$effect(() => {
 		const entry = graph_layout?.nodes[0];
-		if (!entry || !scroller) return;
-		void tick().then(() => {
-			if (!scroller) return;
-			scroller.scrollLeft = entry.x - scroller.clientWidth / 2;
-			scroller.scrollTop = entry.y - scroller.clientHeight / 2;
-		});
+		if (!entry || !viewport) return;
+		zoom = 1;
+		pan = {
+			x: viewport.clientWidth / 2 - entry.x,
+			y: viewport.clientHeight / 2 - entry.y,
+		};
+	});
+
+	// Non-passive, so Cmd/Ctrl + scroll can zoom instead of scrolling the page.
+	$effect(() => {
+		const el = viewport;
+		if (!el) return;
+		const on_wheel = (e: WheelEvent) => {
+			if (!e.ctrlKey && !e.metaKey) return;
+			e.preventDefault();
+			const rect = el.getBoundingClientRect();
+			const mx = e.clientX - rect.left;
+			const my = e.clientY - rect.top;
+			const next = Math.min(
+				MAX_ZOOM,
+				Math.max(MIN_ZOOM, zoom * Math.exp(-e.deltaY * 0.01)),
+			);
+			pan = {
+				x: mx - ((mx - pan.x) * next) / zoom,
+				y: my - ((my - pan.y) * next) / zoom,
+			};
+			zoom = next;
+		};
+		el.addEventListener("wheel", on_wheel, { passive: false });
+		return () => el.removeEventListener("wheel", on_wheel);
+	});
+
+	const on_pointerdown = (e: PointerEvent) => {
+		// Let clicks on notes through; only the background pans.
+		if (
+			e.button !== 0 ||
+			(e.target as HTMLElement).closest(".BC-note-graph-node")
+		)
+			return;
+		drag = { x: e.clientX, y: e.clientY, pan_x: pan.x, pan_y: pan.y };
+		dragging = true;
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+	};
+	const on_pointermove = (e: PointerEvent) => {
+		if (!drag) return;
+		pan = {
+			x: drag.pan_x + e.clientX - drag.x,
+			y: drag.pan_y + e.clientY - drag.y,
+		};
+	};
+	const on_pointerup = () => {
+		drag = null;
+		dragging = false;
+	};
+
+	// --- Hover: highlight a note's links, fade the rest ---------------------
+	let hovered: string | null = $state(null);
+	let hovered_neighbours = $derived.by(() => {
+		if (!hovered || !neighbourhood) return null;
+		const set = new Set([hovered]);
+		for (const { from, to } of neighbourhood.edges) {
+			if (from === hovered) set.add(to);
+			if (to === hovered) set.add(from);
+		}
+		return set;
 	});
 </script>
 
@@ -183,10 +264,23 @@
 			{/if}
 		</div>
 
-		<div class="BC-note-graph-scroller" bind:this={scroller}>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div
+			class="BC-note-graph-viewport"
+			class:is-dragging={dragging}
+			bind:this={viewport}
+			style:height={graph_layout
+				? `min(${graph_layout.height}px, 50vh)`
+				: undefined}
+			onpointerdown={on_pointerdown}
+			onpointermove={on_pointermove}
+			onpointerup={on_pointerup}
+			onpointercancel={on_pointerup}
+		>
 			<div
 				class="BC-note-graph-canvas"
 				bind:this={canvas}
+				style:transform="translate({pan.x}px, {pan.y}px) scale({zoom})"
 				style:width={graph_layout
 					? `${graph_layout.width}px`
 					: undefined}
@@ -200,23 +294,32 @@
 						width={graph_layout.width}
 						height={graph_layout.height}
 					>
-						{#each graph_layout.edges as edge (`${edge.from}\u0000${edge.to}`)}
+						{#each neighbourhood.edges as edge (`${edge.from}\u0000${edge.to}`)}
+							{@const a = dot_of(edge.from)}
+							{@const b = dot_of(edge.to)}
 							<line
-								x1={edge.x1}
-								y1={edge.y1}
-								x2={edge.x2}
-								y2={edge.y2}
+								class:is-highlighted={hovered === edge.from ||
+									hovered === edge.to}
+								class:is-faded={hovered_neighbours &&
+									hovered !== edge.from &&
+									hovered !== edge.to}
+								x1={a.x}
+								y1={a.y}
+								x2={b.x}
+								y2={b.y}
 							/>
 						{/each}
 					</svg>
 				{/if}
 
-				{#each neighbourhood.nodes as path, i (path)}
+				{#each neighbourhood.nodes as path (path)}
 					{@const node = placed.get(path)}
 					<div
 						class="BC-note-graph-node"
-						class:is-active={i === 0}
+						class:is-active={path === file_path}
 						class:is-unplaced={!node}
+						class:is-faded={hovered_neighbours &&
+							!hovered_neighbours.has(path)}
 						data-path={path}
 						style:left={node
 							? `${node.x - node.width / 2}px`
@@ -224,7 +327,10 @@
 						style:top={node
 							? `${node.y - node.height / 2}px`
 							: undefined}
+						onmouseenter={() => (hovered = path)}
+						onmouseleave={() => (hovered = null)}
 					>
+						<span class="BC-note-graph-dot"></span>
 						<ObsidianLink
 							{plugin}
 							{path}
