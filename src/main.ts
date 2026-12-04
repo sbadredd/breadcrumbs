@@ -450,14 +450,30 @@ export default class BreadcrumbsPlugin extends Plugin {
 	}
 
 	// SOURCE: https://docs.obsidian.md/Plugins/User+interface/Views
-	async activateView(view_id: string, options?: { side?: "left" | "right" }) {
+	async activateView(
+		view_id: string,
+		options?: { side?: "left" | "right"; new_panel?: boolean },
+	) {
 		const { workspace } = this.app;
 
 		// eslint-disable-next-line no-useless-assignment -- The initialiser is the fallback for the branches below that never assign.
 		let leaf: WorkspaceLeaf | null = null;
 		const leaves = workspace.getLeavesOfType(view_id);
 
-		if (leaves.length > 0) {
+		if (options?.new_panel) {
+			// An extra panel, stacked below the existing ones in the sidebar.
+			leaf =
+				options.side === "left"
+					? workspace.getLeftLeaf(true)
+					: workspace.getRightLeaf(true);
+
+			if (!leaf) {
+				log.debug("activate_view > no leaf found");
+				return;
+			}
+
+			await leaf.setViewState({ type: view_id, active: true });
+		} else if (leaves.length > 0) {
 			// A leaf with our view already exists, use that
 			leaf = leaves[0];
 		} else {

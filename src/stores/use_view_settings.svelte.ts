@@ -10,6 +10,9 @@ export interface ViewSettingsSlice<T> {
 	read: (plugin: BreadcrumbsPlugin) => T;
 	/** Write the view's slice back into the (current) plugin settings. */
 	write: (plugin: BreadcrumbsPlugin, value: T) => void;
+	/** Persist after a user edit. Defaults to `plugin.saveSettingsDebounced()`;
+	 *  a slice stored elsewhere (e.g. a panel's workspace state) passes its own. */
+	save?: () => void;
 }
 
 /**
@@ -55,6 +58,8 @@ export function useViewSettings<T>(
 			slice.write(plugin, snapshot);
 			if (is_initial_mount) {
 				is_initial_mount = false;
+			} else if (slice.save) {
+				slice.save();
 			} else {
 				plugin.saveSettingsDebounced();
 			}

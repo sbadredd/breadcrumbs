@@ -25,23 +25,24 @@
 	import { to_node_stringify_options } from "src/graph/utils";
 	import { resolve_tree_entry_paths } from "src/graph/resolve_tree_entry_paths";
 	import { log } from "src/logger";
-	import { useViewSettings } from "src/stores/use_view_settings.svelte";
+	import {
+		useViewSettings,
+		type ViewSettingsSlice,
+	} from "src/stores/use_view_settings.svelte";
+	import type { TreePanelSettings } from "src/views/tree_panel_settings";
 	import SearchToggleButton from "../button/SearchToggleButton.svelte";
 
 	let {
 		plugin,
+		slice,
 	}: {
 		plugin: BreadcrumbsPlugin;
+		/** Where this panel's settings live (see `src/views/tree.ts`). */
+		slice: ViewSettingsSlice<TreePanelSettings>;
 	} = $props();
 
-	// svelte-ignore state_referenced_locally — `plugin` is a constant singleton per instance
-	const settings = useViewSettings(plugin, {
-		label: "TreeView",
-		read: (p) => p.settings.views.side.tree,
-		write: (p, v) => {
-			p.settings.views.side.tree = v;
-		},
-	});
+	// svelte-ignore state_referenced_locally — `plugin` and `slice` are constant per instance
+	const settings = useViewSettings(plugin, slice);
 
 	let edge_field_labels = $derived(
 		omit_hidden_view_fields(

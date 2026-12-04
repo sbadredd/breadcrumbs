@@ -34,6 +34,14 @@ export function init_all_commands(plugin: BreadcrumbsPlugin) {
 		});
 	});
 
+	// Each Tree panel has its own settings, so a second one can show a
+	// different tree (e.g. ancestors in one, descendants in another).
+	plugin.addCommand({
+		id: "open-new-tree-view",
+		name: "Open new tree view panel",
+		callback: () => plugin.activateView(VIEW_IDS.tree, { new_panel: true }),
+	});
+
 	plugin.addCommand({
 		id: "create-list-index",
 		name: "Create list index",

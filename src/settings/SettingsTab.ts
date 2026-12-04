@@ -244,7 +244,7 @@ export class BreadcrumbsSettingTab extends PluginSettingTab {
 						type: "page",
 						id: "view-tree",
 						name: "Tree",
-						desc: "Side panel showing a recursive tree from the active note",
+						desc: "Side panel showing a recursive tree from the active note. These are the defaults for new panels; each open panel keeps its own settings",
 						page: imp_page("Tree", _add_settings_tree_view),
 					},
 					{

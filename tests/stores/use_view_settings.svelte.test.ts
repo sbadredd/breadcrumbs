@@ -88,4 +88,35 @@ describe("useViewSettings", () => {
 		expect(plugin.saveSettingsDebounced).toHaveBeenCalledTimes(5);
 		cleanup();
 	});
+
+	it("uses the slice's own save (and store) instead of the plugin's", async () => {
+		const plugin = fakePlugin({ count: 1, nested: { label: "a" } });
+		let panel: Slice = { count: 7, nested: { label: "panel" } };
+		const save = vi.fn();
+
+		let settings!: Slice;
+		const cleanup = $effect.root(() => {
+			settings = useViewSettings(plugin as any, {
+				label: "Panel",
+				read: () => panel,
+				write: (_p: any, v: Slice) => {
+					panel = v;
+				},
+				save,
+			});
+		});
+		await tick();
+
+		expect(settings.count).toBe(7);
+		expect(save).not.toHaveBeenCalled();
+
+		settings.count = 8;
+		await tick();
+
+		expect(panel.count).toBe(8);
+		expect(save).toHaveBeenCalledTimes(1);
+		expect(plugin.saveSettingsDebounced).not.toHaveBeenCalled();
+		expect(plugin.settings.views.test.count).toBe(1);
+		cleanup();
+	});
 });
