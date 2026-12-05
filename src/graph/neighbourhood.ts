@@ -93,7 +93,7 @@ export interface NeighbourhoodLayout {
 }
 
 /**
- * Top-down layered layout (via dagre), parents above children. Only node
+ * Left-to-right layered layout (via dagre), parents left of children. Only node
  * positions are used: the view draws its own straight edges.
  */
 export function layout_neighbourhood(
@@ -102,11 +102,11 @@ export function layout_neighbourhood(
 ): NeighbourhoodLayout {
 	const g = new Graph();
 	g.setGraph({
-		rankdir: "TB",
-		nodesep: 20,
-		ranksep: 48,
-		marginx: 32,
-		marginy: 32,
+		rankdir: "LR",
+		nodesep: 6,
+		ranksep: 40,
+		marginx: 24,
+		marginy: 16,
 	});
 	g.setDefaultEdgeLabel(() => ({}));
 

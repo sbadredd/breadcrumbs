@@ -174,6 +174,8 @@ export interface BreadcrumbsSettings {
 				down_group_labels: string[];
 				up_depth: number;
 				down_depth: number;
+				/** Height of the frame docked under the note, in px. */
+				frame_height: number;
 			};
 		};
 		side: {

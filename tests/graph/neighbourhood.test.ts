@@ -152,20 +152,20 @@ describe("collect_neighbourhood", () => {
 });
 
 describe("layout_neighbourhood", () => {
-	it("places parents above and children below the entry note", () => {
+	it("places parents left and children right of the entry note", () => {
 		const n = collect_neighbourhood(
 			graph_of(EDGES),
 			"autoformalization.md",
 			OPTS,
 		);
 		const l = layout_neighbourhood(n, () => ({ width: 100, height: 28 }));
-		const y = (path: string) => l.nodes.find((x) => x.path === path)!.y;
+		const x = (path: string) => l.nodes.find((n) => n.path === path)!.x;
 
-		expect(y("formal language theory.md")).toBeLessThan(
-			y("autoformalization.md"),
+		expect(x("formal language theory.md")).toBeLessThan(
+			x("autoformalization.md"),
 		);
-		expect(y("logic.md")).toBeLessThan(y("mathematical logic.md"));
-		expect(y("lean.md")).toBeGreaterThan(y("autoformalization.md"));
+		expect(x("logic.md")).toBeLessThan(x("mathematical logic.md"));
+		expect(x("lean.md")).toBeGreaterThan(x("autoformalization.md"));
 		expect(l.width).toBeGreaterThan(0);
 		expect(l.height).toBeGreaterThan(0);
 	});

@@ -197,6 +197,7 @@ export const DEFAULT_SETTINGS: BreadcrumbsSettings = {
 				down_group_labels: ["downs"],
 				up_depth: 3,
 				down_depth: 1,
+				frame_height: 220,
 			},
 		},
 		side: {

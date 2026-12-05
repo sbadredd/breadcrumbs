@@ -126,16 +126,41 @@
 		new Map(graph_layout?.nodes.map((node) => [node.path, node])),
 	);
 
-	/** Centre of a node's dot: the dot sits at the top of the node box. */
-	const dot_of = (path: string) => {
-		const node = placed.get(path)!;
-		const r = path === file_path ? ACTIVE_DOT_RADIUS : DOT_RADIUS;
-		return { x: node.x, y: node.y - node.height / 2 + r };
+	/**
+	 * A line from the end of the parent's name to the child's dot (nodes are
+	 * a dot followed by the name, left to right). If a cycle put the parent to
+	 * the right, join the two dots instead.
+	 */
+	const edge_line = (from: string, to: string) => {
+		const a = placed.get(from)!;
+		const b = placed.get(to)!;
+		const dot_x = (node: typeof a) =>
+			node.x -
+			node.width / 2 +
+			(node.path === file_path ? ACTIVE_DOT_RADIUS : DOT_RADIUS);
+		return {
+			x1: a.x < b.x ? a.x + a.width / 2 : dot_x(a),
+			y1: a.y,
+			x2: dot_x(b),
+			y2: b.y,
+		};
+	};
+
+	// --- Frame height: drag the top edge -------------------------------------
+	let resize: { y: number; height: number } | null = null;
+	const on_resize_down = (e: PointerEvent) => {
+		resize = { y: e.clientY, height: settings.frame_height };
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+	};
+	const on_resize_move = (e: PointerEvent) => {
+		if (!resize) return;
+		settings.frame_height = Math.round(
+			Math.min(800, Math.max(80, resize.height + resize.y - e.clientY)),
+		);
 	};
 
 	// --- Pan & zoom --------------------------------------------------------
-	// Drag the background to pan; pinch or Cmd/Ctrl + scroll to zoom. A plain
-	// scroll keeps scrolling the note.
+	// Drag the background or scroll to pan; pinch or Cmd/Ctrl + scroll to zoom.
 	let viewport: HTMLDivElement | undefined = $state();
 	let pan = $state({ x: 0, y: 0 });
 	let zoom = $state(1);
@@ -154,13 +179,16 @@
 		};
 	});
 
-	// Non-passive, so Cmd/Ctrl + scroll can zoom instead of scrolling the page.
+	// Non-passive, so the wheel moves the graph instead of the page.
 	$effect(() => {
 		const el = viewport;
 		if (!el) return;
 		const on_wheel = (e: WheelEvent) => {
-			if (!e.ctrlKey && !e.metaKey) return;
 			e.preventDefault();
+			if (!e.ctrlKey && !e.metaKey) {
+				pan = { x: pan.x - e.deltaX, y: pan.y - e.deltaY };
+				return;
+			}
 			const rect = el.getBoundingClientRect();
 			const mx = e.clientX - rect.left;
 			const my = e.clientY - rect.top;
@@ -215,7 +243,16 @@
 </script>
 
 {#if neighbourhood && neighbourhood.nodes.length > 1}
-	<div class="BC-note-graph">
+	<div class="BC-note-graph" style:height="{settings.frame_height}px">
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div
+			class="BC-note-graph-resize"
+			aria-label="Drag to resize"
+			onpointerdown={on_resize_down}
+			onpointermove={on_resize_move}
+			onpointerup={() => (resize = null)}
+			onpointercancel={() => (resize = null)}
+		></div>
 		<div class="BC-note-graph-controls">
 			{#each [{ label: "Up", key: "up" }, { label: "Down", key: "down" }] as const as dir (dir.key)}
 				<div class="BC-note-graph-control">
@@ -269,9 +306,6 @@
 			class="BC-note-graph-viewport"
 			class:is-dragging={dragging}
 			bind:this={viewport}
-			style:height={graph_layout
-				? `min(${graph_layout.height}px, 50vh)`
-				: undefined}
 			onpointerdown={on_pointerdown}
 			onpointermove={on_pointermove}
 			onpointerup={on_pointerup}
@@ -295,18 +329,14 @@
 						height={graph_layout.height}
 					>
 						{#each neighbourhood.edges as edge (`${edge.from}\u0000${edge.to}`)}
-							{@const a = dot_of(edge.from)}
-							{@const b = dot_of(edge.to)}
+							{@const line = edge_line(edge.from, edge.to)}
 							<line
 								class:is-highlighted={hovered === edge.from ||
 									hovered === edge.to}
 								class:is-faded={hovered_neighbours &&
 									hovered !== edge.from &&
 									hovered !== edge.to}
-								x1={a.x}
-								y1={a.y}
-								x2={b.x}
-								y2={b.y}
+								{...line}
 							/>
 						{/each}
 					</svg>

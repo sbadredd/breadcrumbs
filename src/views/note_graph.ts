@@ -1,19 +1,17 @@
 import { MarkdownView } from "obsidian";
 import NoteGraph from "src/components/page_views/NoteGraph.svelte";
-import { log } from "src/logger";
 import type BreadcrumbsPlugin from "src/main";
 import { mount, unmount } from "svelte";
 
 /**
- * The graph below each note (`views.page.graph`): mounted after the note's
- * content, in both reading and editing mode. Redrawn alongside the other page
- * views (see `redraw_page_views`).
+ * The graph under each note (`views.page.graph`): a frame docked at the
+ * bottom of the note's pane, in both reading and editing mode. Redrawn
+ * alongside the other page views (see `redraw_page_views`).
  */
 
 interface Mounted {
 	view: ReturnType<typeof mount>;
 	el: HTMLElement;
-	mode: string;
 	file_path: string;
 	graph_version: number;
 }
@@ -26,6 +24,7 @@ function remove(markdown_view: MarkdownView) {
 	mounted.delete(markdown_view);
 	void unmount(existing.view);
 	existing.el.remove();
+	markdown_view.contentEl.removeClass("BC-note-graph-host");
 }
 
 function markdown_views(plugin: BreadcrumbsPlugin) {
@@ -46,7 +45,6 @@ export function redraw_note_graphs(plugin: BreadcrumbsPlugin) {
 			continue;
 		}
 
-		const mode = markdown_view.getMode();
 		const file_path = markdown_view.file?.path ?? "";
 		const graph_version = plugin.graph_version;
 
@@ -55,7 +53,6 @@ export function redraw_note_graphs(plugin: BreadcrumbsPlugin) {
 		const existing = mounted.get(markdown_view);
 		if (
 			existing?.el.isConnected &&
-			existing.mode === mode &&
 			existing.file_path === file_path &&
 			existing.graph_version === graph_version
 		) {
@@ -63,23 +60,11 @@ export function redraw_note_graphs(plugin: BreadcrumbsPlugin) {
 		}
 		remove(markdown_view);
 
-		// Right after the note's content: reading mode puts it after the
-		// preview sizer (never inside: Obsidian rebuilds the sizer's children,
-		// #791); editing mode after the editor content, before embedded backlinks.
-		const container = markdown_view.containerEl;
-		const anchor =
-			mode === "preview"
-				? container.querySelector(
-						".markdown-reading-view > .markdown-preview-view > .markdown-preview-sizer",
-					)
-				: container.querySelector(".cm-sizer > .cm-contentContainer");
-		if (!anchor?.parentElement) {
-			log.debug(`redraw_note_graphs > no anchor (mode=${mode})`);
-			continue;
-		}
-
-		const el = createDiv({ cls: "BC-note-graph-container" });
-		anchor.parentElement.insertBefore(el, anchor.nextSibling);
+		// A frame docked at the bottom of the note's pane, below the (scrolling)
+		// editor / reading view, so it stays visible in both modes.
+		const host = markdown_view.contentEl;
+		host.addClass("BC-note-graph-host");
+		const el = host.createDiv({ cls: "BC-note-graph-container" });
 
 		mounted.set(markdown_view, {
 			view: mount(NoteGraph, {
@@ -87,7 +72,6 @@ export function redraw_note_graphs(plugin: BreadcrumbsPlugin) {
 				props: { plugin, file_path },
 			}),
 			el,
-			mode,
 			file_path,
 			graph_version,
 		});

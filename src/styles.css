@@ -192,13 +192,44 @@ Outputs to /styles.css, for Obsidian to use.
 
 /* Graph below the note: ancestors above it, descendants below. Styled like
    Obsidian's own graph view (its --graph-* theme colours). */
+/* The note's pane becomes a column: the editor / reading view scrolls on
+   top, the graph frame stays docked below it. */
+.BC-note-graph-host {
+	display: flex;
+	flex-direction: column;
+}
+
+.BC-note-graph-host > .markdown-source-view,
+.BC-note-graph-host > .markdown-reading-view {
+	flex: 1 1 0;
+	min-height: 0;
+}
+
 .BC-note-graph-container {
-	padding: var(--size-4-4) var(--file-margins);
+	flex: 0 0 auto;
 }
 
 .BC-note-graph {
+	position: relative;
+	display: flex;
+	flex-direction: column;
 	border-top: var(--border-width) solid var(--background-modifier-border);
-	padding-top: var(--size-4-2);
+	padding: var(--size-2-2) var(--size-4-3) 0;
+}
+
+.BC-note-graph-resize {
+	position: absolute;
+	top: -3px;
+	left: 0;
+	right: 0;
+	height: 6px;
+	cursor: row-resize;
+	z-index: 1;
+}
+
+.BC-note-graph-resize:hover {
+	background: var(--interactive-accent);
+	opacity: 0.4;
 }
 
 .BC-note-graph-controls {
@@ -218,8 +249,8 @@ Outputs to /styles.css, for Obsidian to use.
 
 .BC-note-graph-viewport {
 	position: relative;
+	flex: 1;
 	overflow: hidden;
-	min-height: 120px;
 	cursor: grab;
 	touch-action: none;
 }
@@ -256,7 +287,6 @@ Outputs to /styles.css, for Obsidian to use.
 .BC-note-graph-node {
 	position: absolute;
 	display: flex;
-	flex-direction: column;
 	align-items: center;
 	white-space: nowrap;
 	font-size: var(--font-ui-small);
