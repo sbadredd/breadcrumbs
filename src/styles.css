@@ -214,7 +214,7 @@ Outputs to /styles.css, for Obsidian to use.
 	display: flex;
 	flex-direction: column;
 	border-top: var(--border-width) solid var(--background-modifier-border);
-	padding: var(--size-2-2) var(--size-4-3) 0;
+	padding: 0 var(--size-4-2);
 }
 
 .BC-note-graph-resize {
@@ -233,12 +233,30 @@ Outputs to /styles.css, for Obsidian to use.
 }
 
 .BC-note-graph-controls {
+	/* Floats over the graph's corner, shown only while hovering the frame. */
+	position: absolute;
+	top: var(--size-2-1);
+	right: var(--size-4-2);
+	z-index: 2;
+	padding: 0 var(--size-2-2);
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+	box-shadow: var(--shadow-s);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 120ms;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--size-4-4);
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
+}
+
+.BC-note-graph:hover .BC-note-graph-controls,
+.BC-note-graph-controls:focus-within {
+	opacity: 1;
+	pointer-events: auto;
 }
 
 .BC-note-graph-control {
@@ -289,26 +307,26 @@ Outputs to /styles.css, for Obsidian to use.
 	display: flex;
 	align-items: center;
 	white-space: nowrap;
-	font-size: var(--font-ui-small);
+	font-size: var(--font-ui-smaller);
 	cursor: default;
 	transition: opacity 120ms;
 }
 
 .BC-note-graph-node .internal-link {
-	padding: 2px var(--size-2-2);
+	padding: 1px var(--size-2-2);
 	text-decoration: none;
 }
 
 .BC-note-graph-dot {
-	width: 10px;
-	height: 10px;
+	width: 8px;
+	height: 8px;
 	border-radius: 50%;
 	background: var(--graph-node);
 }
 
 .BC-note-graph-node.is-active .BC-note-graph-dot {
-	width: 16px;
-	height: 16px;
+	width: 12px;
+	height: 12px;
 	background: var(--graph-node-focused, var(--interactive-accent));
 }
 
@@ -340,7 +358,7 @@ Outputs to /styles.css, for Obsidian to use.
 
 .BC-note-graph-more {
 	all: unset;
-	padding: 2px var(--size-2-2);
+	padding: 1px var(--size-2-2);
 	color: var(--text-muted);
 	cursor: pointer;
 }

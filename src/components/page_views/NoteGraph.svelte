@@ -27,8 +27,10 @@
 	/** Parents/children shown per note before the rest fold into "+N more". */
 	const MAX_GROUP = 5;
 	/** Dot radii, matching the CSS sizes of `.BC-note-graph-dot`. */
-	const DOT_RADIUS = 5;
-	const ACTIVE_DOT_RADIUS = 8;
+	const DOT_RADIUS = 4;
+	const ACTIVE_DOT_RADIUS = 6;
+	/** The graph opens zoomed out to fit the frame, but no further than this. */
+	const MIN_FIT_ZOOM = 0.6;
 	const MIN_ZOOM = 0.3;
 	const MAX_ZOOM = 3;
 
@@ -175,23 +177,54 @@
 		null;
 	let dragging = $state(false);
 
-	// Centre this note at first; after that (unfolding a group, changing a
-	// depth) keep it where it is on screen while the graph moves around it.
+	// The frame is only as tall as the graph (at the zoom it opened with),
+	// up to the height the user dragged it to.
+	let fit_zoom = $state(1);
+	let frame_height = $derived(
+		graph_layout
+			? Math.min(
+					settings.frame_height,
+					Math.ceil(graph_layout.height * fit_zoom),
+				)
+			: settings.frame_height,
+	);
+
+	// At first, zoom out to fit (within reason) and show the whole graph, or
+	// as much as fits around this note. After that (unfolding a group,
+	// changing a depth) keep this note where it is on screen.
 	let last_entry: { x: number; y: number } | null = null;
 	$effect(() => {
-		const entry = graph_layout?.nodes[0];
-		if (!entry || !viewport) return;
-		const z = untrack(() => zoom);
-		const p = untrack(() => pan);
-		pan = last_entry
-			? {
-					x: p.x + (last_entry.x - entry.x) * z,
-					y: p.y + (last_entry.y - entry.y) * z,
-				}
-			: {
-					x: viewport.clientWidth / 2 - entry.x,
-					y: viewport.clientHeight / 2 - entry.y,
-				};
+		const l = graph_layout;
+		const entry = l?.nodes[0];
+		if (!l || !entry || !viewport) return;
+		if (last_entry) {
+			const z = untrack(() => zoom);
+			const p = untrack(() => pan);
+			pan = {
+				x: p.x + (last_entry.x - entry.x) * z,
+				y: p.y + (last_entry.y - entry.y) * z,
+			};
+		} else {
+			const max_height = untrack(() => settings.frame_height);
+			const width = viewport.clientWidth;
+			const z = Math.max(
+				MIN_FIT_ZOOM,
+				Math.min(1, width / l.width, max_height / l.height),
+			);
+			const height = Math.min(max_height, Math.ceil(l.height * z));
+			// Centre the graph along an axis where it fits; otherwise centre
+			// this note, without leaving a blank margin.
+			const place = (view: number, size: number, at: number) =>
+				size <= view
+					? (view - size) / 2
+					: Math.min(0, Math.max(view - size, view / 2 - at));
+			fit_zoom = z;
+			zoom = z;
+			pan = {
+				x: place(width, l.width * z, entry.x * z),
+				y: place(height, l.height * z, entry.y * z),
+			};
+		}
 		last_entry = { x: entry.x, y: entry.y };
 	});
 
@@ -259,7 +292,7 @@
 </script>
 
 {#if neighbourhood && neighbourhood.nodes.length > 1}
-	<div class="BC-note-graph" style:height="{settings.frame_height}px">
+	<div class="BC-note-graph" style:height="{frame_height}px">
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="BC-note-graph-resize"

@@ -137,10 +137,10 @@ export function layout_neighbourhood(
 	const g = new Graph();
 	g.setGraph({
 		rankdir: "LR",
-		nodesep: 6,
-		ranksep: 40,
-		marginx: 24,
-		marginy: 16,
+		nodesep: 2,
+		ranksep: 28,
+		marginx: 8,
+		marginy: 6,
 	});
 	g.setDefaultEdgeLabel(() => ({}));
 
