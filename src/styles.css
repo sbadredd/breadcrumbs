@@ -330,3 +330,22 @@ Outputs to /styles.css, for Obsidian to use.
 	left: 0;
 	top: 0;
 }
+
+/* "+N more": a hollow dot and a quiet button that unfolds the group */
+.BC-note-graph-node.is-more .BC-note-graph-dot {
+	box-sizing: border-box;
+	background: transparent;
+	border: 1.5px solid var(--graph-node);
+}
+
+.BC-note-graph-more {
+	all: unset;
+	padding: 2px var(--size-2-2);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.BC-note-graph-more:hover {
+	color: var(--text-normal);
+	text-decoration: underline;
+}

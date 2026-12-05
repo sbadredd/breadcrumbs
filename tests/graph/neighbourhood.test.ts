@@ -65,6 +65,8 @@ const OPTS = {
 	up_depth: 5,
 	down_depth: 5,
 	max_nodes: 100,
+	max_group: 5,
+	expanded: new Set<string>(),
 };
 
 describe("collect_neighbourhood", () => {
@@ -149,6 +151,47 @@ describe("collect_neighbourhood", () => {
 
 		expect(n.nodes).toEqual(["a.md", "b.md"]);
 	});
+
+	it("folds a big group behind a '+N more' node, until expanded", () => {
+		const kids = [1, 2, 3, 4].map(
+			(i) =>
+				["topic.md", `kid${i}.md`, "down"] as [string, string, string],
+		);
+		const graph = graph_of(kids);
+
+		const folded = collect_neighbourhood(graph, "topic.md", {
+			...OPTS,
+			max_group: 2,
+		});
+		const more_id = [...folded.more.keys()][0];
+		expect(folded.more.get(more_id)).toEqual({
+			group: "down:topic.md",
+			count: 2,
+		});
+		expect(folded.nodes).toHaveLength(4); // topic, 2 kids, "+2 more"
+		expect(folded.edges).toContainEqual({ from: "topic.md", to: more_id });
+
+		const expanded = collect_neighbourhood(graph, "topic.md", {
+			...OPTS,
+			max_group: 2,
+			expanded: new Set(["down:topic.md"]),
+		});
+		expect(expanded.more.size).toBe(0);
+		expect(expanded.nodes).toHaveLength(5);
+	});
+
+	it("never folds just one note", () => {
+		const kids = [1, 2, 3].map(
+			(i) =>
+				["topic.md", `kid${i}.md`, "down"] as [string, string, string],
+		);
+		const n = collect_neighbourhood(graph_of(kids), "topic.md", {
+			...OPTS,
+			max_group: 2,
+		});
+		expect(n.more.size).toBe(0);
+		expect(n.nodes).toHaveLength(4);
+	});
 });
 
 describe("layout_neighbourhood", () => {
@@ -166,6 +209,18 @@ describe("layout_neighbourhood", () => {
 		);
 		expect(x("logic.md")).toBeLessThan(x("mathematical logic.md"));
 		expect(x("lean.md")).toBeGreaterThan(x("autoformalization.md"));
+		// Each column is left-aligned, whatever the node widths.
+		const wide = layout_neighbourhood(n, (path) => ({
+			width: path.length * 10,
+			height: 28,
+		}));
+		const left = (path: string) => {
+			const node = wide.nodes.find((n) => n.path === path)!;
+			return node.x - node.width / 2;
+		};
+		expect(left("formal language theory.md")).toBeCloseTo(left("NLP.md"));
+		expect(left("lean.md")).toBeCloseTo(left("isabelle.md"));
+
 		expect(l.width).toBeGreaterThan(0);
 		expect(l.height).toBeGreaterThan(0);
 	});

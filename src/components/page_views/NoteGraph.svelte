@@ -10,7 +10,7 @@
 	} from "src/graph/neighbourhood";
 	import { Paths } from "src/utils/paths";
 	import { useViewSettings } from "src/stores/use_view_settings.svelte";
-	import { tick } from "svelte";
+	import { tick, untrack } from "svelte";
 	import ObsidianLink from "../ObsidianLink.svelte";
 	import FieldGroupLabelsSelector from "../selector/FieldGroupLabelsSelector.svelte";
 
@@ -24,6 +24,8 @@
 
 	/** Beyond this, the graph gets unreadable (and slow to lay out). */
 	const MAX_NODES = 150;
+	/** Parents/children shown per note before the rest fold into "+N more". */
+	const MAX_GROUP = 5;
 	/** Dot radii, matching the CSS sizes of `.BC-note-graph-dot`. */
 	const DOT_RADIUS = 5;
 	const ACTIVE_DOT_RADIUS = 8;
@@ -48,6 +50,9 @@
 			),
 		);
 
+	/** Groups unfolded by clicking their "+N more" node (until the note changes). */
+	let expanded = $state(new Set<string>());
+
 	let neighbourhood = $derived(
 		plugin.graph.has_node(file_path)
 			? collect_neighbourhood(plugin.graph, file_path, {
@@ -56,6 +61,8 @@
 					up_depth: settings.up_depth,
 					down_depth: settings.down_depth,
 					max_nodes: MAX_NODES,
+					max_group: MAX_GROUP,
+					expanded,
 				})
 			: undefined,
 	);
@@ -168,15 +175,24 @@
 		null;
 	let dragging = $state(false);
 
-	// Centre this note whenever the graph changes.
+	// Centre this note at first; after that (unfolding a group, changing a
+	// depth) keep it where it is on screen while the graph moves around it.
+	let last_entry: { x: number; y: number } | null = null;
 	$effect(() => {
 		const entry = graph_layout?.nodes[0];
 		if (!entry || !viewport) return;
-		zoom = 1;
-		pan = {
-			x: viewport.clientWidth / 2 - entry.x,
-			y: viewport.clientHeight / 2 - entry.y,
-		};
+		const z = untrack(() => zoom);
+		const p = untrack(() => pan);
+		pan = last_entry
+			? {
+					x: p.x + (last_entry.x - entry.x) * z,
+					y: p.y + (last_entry.y - entry.y) * z,
+				}
+			: {
+					x: viewport.clientWidth / 2 - entry.x,
+					y: viewport.clientHeight / 2 - entry.y,
+				};
+		last_entry = { x: entry.x, y: entry.y };
 	});
 
 	// Non-passive, so the wheel moves the graph instead of the page.
@@ -344,9 +360,11 @@
 
 				{#each neighbourhood.nodes as path (path)}
 					{@const node = placed.get(path)}
+					{@const more = neighbourhood.more.get(path)}
 					<div
 						class="BC-note-graph-node"
 						class:is-active={path === file_path}
+						class:is-more={!!more}
 						class:is-unplaced={!node}
 						class:is-faded={hovered_neighbours &&
 							!hovered_neighbours.has(path)}
@@ -361,13 +379,26 @@
 						onmouseleave={() => (hovered = null)}
 					>
 						<span class="BC-note-graph-dot"></span>
-						<ObsidianLink
-							{plugin}
-							{path}
-							display={display_of(path)}
-							resolved={plugin.graph.get_node(path)?.resolved ??
-								true}
-						/>
+						{#if more}
+							<button
+								class="BC-note-graph-more"
+								onclick={() =>
+									(expanded = new Set([
+										...expanded,
+										more.group,
+									]))}
+							>
+								+{more.count} more
+							</button>
+						{:else}
+							<ObsidianLink
+								{plugin}
+								{path}
+								display={display_of(path)}
+								resolved={plugin.graph.get_node(path)
+									?.resolved ?? true}
+							/>
+						{/if}
 					</div>
 				{/each}
 			</div>
