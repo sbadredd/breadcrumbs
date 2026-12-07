@@ -344,6 +344,12 @@ Outputs to /styles.css, for Obsidian to use.
 	font-weight: var(--font-semibold);
 }
 
+/* A highlighter stroke, in the accent colour, over the current note's name. */
+.BC-note-graph-node.is-active .internal-link {
+	border-radius: var(--radius-s);
+	background: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+}
+
 .BC-note-graph-node:hover .BC-note-graph-dot {
 	background: var(--graph-node-focused, var(--interactive-accent));
 }
