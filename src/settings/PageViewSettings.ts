@@ -21,8 +21,8 @@ export const _add_settings_page_views = (
 	});
 
 	new_setting(container_el, {
-		name: "Graph below the note",
-		desc: "Show a top-down graph after the note's content: ancestors above it, descendants below",
+		name: "Graph above the note",
+		desc: "Show a left-to-right graph at the top of the note: ancestors left of it, descendants right. It shows a few rows and expands while you hover it.",
 		toggle: {
 			value: plugin.settings.views.page.graph.enabled,
 			cb: async (value) => {

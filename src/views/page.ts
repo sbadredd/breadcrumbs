@@ -3,7 +3,6 @@ import PageViewsComponent from "src/components/page_views/index.svelte";
 import { log } from "src/logger";
 import type BreadcrumbsPlugin from "src/main";
 import { mount, unmount } from "svelte";
-import { cleanup_note_graphs, redraw_note_graphs } from "./note_graph";
 
 type MountedPageView = ReturnType<typeof mount>;
 interface PageViewMountState {
@@ -35,8 +34,6 @@ export const can_reuse_page_view = (
 const mounted_page_views = new WeakMap<MarkdownView, PageViewMountState>();
 
 export function cleanup_page_views(plugin: BreadcrumbsPlugin) {
-	cleanup_note_graphs(plugin);
-
 	const markdown_views = plugin.app.workspace.getLeavesOfType("markdown");
 	markdown_views.forEach((leaf) => {
 		if (!(leaf.view instanceof MarkdownView)) return;
@@ -49,8 +46,6 @@ export function cleanup_page_views(plugin: BreadcrumbsPlugin) {
 }
 
 export function redraw_page_views(plugin: BreadcrumbsPlugin) {
-	redraw_note_graphs(plugin);
-
 	const markdown_views = plugin.app.workspace.getLeavesOfType("markdown");
 	if (!markdown_views.length) {
 		log.debug("redraw_page_views > No markdown views found");
@@ -66,11 +61,12 @@ export function redraw_page_views(plugin: BreadcrumbsPlugin) {
 		const file_path = markdown_view.file?.path ?? "";
 		const existing = mounted_page_views.get(markdown_view);
 
-		// When both page views are disabled, remove any existing mount and bail out.
+		// When all page views are disabled, remove any existing mount and bail out.
 		// This avoids inserting an empty container that can block other plugins' click targets.
 		if (
 			!plugin.settings.views.page.trail.enabled &&
-			!plugin.settings.views.page.prev_next.enabled
+			!plugin.settings.views.page.prev_next.enabled &&
+			!plugin.settings.views.page.graph.enabled
 		) {
 			if (existing) {
 				mounted_page_views.delete(markdown_view);

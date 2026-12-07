@@ -31,6 +31,8 @@
 	const ACTIVE_DOT_RADIUS = 6;
 	/** The graph opens zoomed out to fit the frame, but no further than this. */
 	const MIN_FIT_ZOOM = 0.6;
+	/** Rows of notes the frame shows until you hover (or tap) it. */
+	const COLLAPSED_ROWS = 3;
 	const MIN_ZOOM = 0.3;
 	const MAX_ZOOM = 3;
 
@@ -155,7 +157,7 @@
 		};
 	};
 
-	// --- Frame height: drag the top edge -------------------------------------
+	// --- Frame height: drag the bottom edge ----------------------------------
 	let resize: { y: number; height: number } | null = null;
 	const on_resize_down = (e: PointerEvent) => {
 		resize = { y: e.clientY, height: settings.frame_height };
@@ -164,7 +166,7 @@
 	const on_resize_move = (e: PointerEvent) => {
 		if (!resize) return;
 		settings.frame_height = Math.round(
-			Math.min(800, Math.max(80, resize.height + resize.y - e.clientY)),
+			Math.min(800, Math.max(80, resize.height + e.clientY - resize.y)),
 		);
 	};
 
@@ -188,6 +190,49 @@
 				)
 			: settings.frame_height,
 	);
+
+	// --- Collapsed / expanded ------------------------------------------------
+	// Collapsed, the frame shows a few rows around this note; hovering (or
+	// tapping) expands it over the note's text, leaving the pointer collapses it.
+	let frame: HTMLDivElement | undefined = $state();
+	let is_open = $state(false);
+	let animating = $state(false);
+	let animating_timer: number | undefined;
+	const set_open = (open: boolean) => {
+		if (open === is_open) return;
+		is_open = open;
+		animating = true;
+		window.clearTimeout(animating_timer);
+		animating_timer = window.setTimeout(() => (animating = false), 200);
+	};
+
+	// Touch has no "leave": collapse on a tap outside the frame.
+	$effect(() => {
+		if (!is_open) return;
+		const on_down = (e: PointerEvent) => {
+			if (!frame?.contains(e.target as Node)) set_open(false);
+		};
+		document.addEventListener("pointerdown", on_down, true);
+		return () => document.removeEventListener("pointerdown", on_down, true);
+	});
+
+	let collapsed_height = $derived.by(() => {
+		const row = (sizes?.get(file_path)?.height ?? 22) + 2;
+		return Math.min(
+			frame_height,
+			Math.ceil((COLLAPSED_ROWS * row + 12) * fit_zoom),
+		);
+	});
+
+	// While collapsed, slide the graph up or down so this note sits in the
+	// middle of the visible rows (without showing blank space past its ends).
+	let shift_y = $derived.by(() => {
+		const entry = graph_layout?.nodes[0];
+		if (is_open || !graph_layout || !entry) return 0;
+		const want = collapsed_height / 2 - (pan.y + entry.y * zoom);
+		const lowest = collapsed_height - (pan.y + graph_layout.height * zoom);
+		return Math.min(-pan.y, Math.max(lowest, want));
+	});
 
 	// At first, zoom out to fit (within reason) and show the whole graph, or
 	// as much as fits around this note. After that (unfolding a group,
@@ -233,8 +278,16 @@
 		const el = viewport;
 		if (!el) return;
 		const on_wheel = (e: WheelEvent) => {
+			const zooming = e.ctrlKey || e.metaKey;
+			// Let the note scroll unless there's more graph to pan to.
+			const l = graph_layout;
+			const overflows =
+				!!l &&
+				(l.width * zoom > el.clientWidth + 1 ||
+					l.height * zoom > el.clientHeight + 1);
+			if (!zooming && !overflows) return;
 			e.preventDefault();
-			if (!e.ctrlKey && !e.metaKey) {
+			if (!zooming) {
 				pan = { x: pan.x - e.deltaX, y: pan.y - e.deltaY };
 				return;
 			}
@@ -292,149 +345,166 @@
 </script>
 
 {#if neighbourhood && neighbourhood.nodes.length > 1}
-	<div class="BC-note-graph" style:height="{frame_height}px">
+	<div class="BC-note-graph-slot" style:height="{collapsed_height}px">
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			class="BC-note-graph-resize"
-			aria-label="Drag to resize"
-			onpointerdown={on_resize_down}
-			onpointermove={on_resize_move}
-			onpointerup={() => (resize = null)}
-			onpointercancel={() => (resize = null)}
-		></div>
-		<div class="BC-note-graph-controls">
-			{#each [{ label: "Up", key: "up" }, { label: "Down", key: "down" }] as const as dir (dir.key)}
-				<div class="BC-note-graph-control">
-					<span>{dir.label}</span>
-					{#if dir.key === "up"}
-						<FieldGroupLabelsSelector
-							cls="clickable-icon"
-							edge_field_groups={plugin.settings
-								.edge_field_groups}
-							bind:field_group_labels={settings.up_group_labels}
-						/>
-					{:else}
-						<FieldGroupLabelsSelector
-							cls="clickable-icon"
-							edge_field_groups={plugin.settings
-								.edge_field_groups}
-							bind:field_group_labels={settings.down_group_labels}
-						/>
-					{/if}
-					<button
-						class="clickable-icon"
-						aria-label="Fewer levels {dir.key}"
-						disabled={settings[`${dir.key}_depth`] <= 0}
-						onclick={() =>
-							(settings[`${dir.key}_depth`] = Math.max(
-								0,
-								settings[`${dir.key}_depth`] - 1,
-							))}
-					>
-						-
-					</button>
-					<span class="bc:font-mono"
-						>{settings[`${dir.key}_depth`]}</span
-					>
-					<button
-						class="clickable-icon"
-						aria-label="More levels {dir.key}"
-						onclick={() => (settings[`${dir.key}_depth`] += 1)}
-					>
-						+
-					</button>
-				</div>
-			{/each}
-			{#if neighbourhood.truncated}
-				<span>Showing the first {MAX_NODES} notes.</span>
-			{/if}
-		</div>
-
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div
-			class="BC-note-graph-viewport"
-			class:is-dragging={dragging}
-			bind:this={viewport}
-			onpointerdown={on_pointerdown}
-			onpointermove={on_pointermove}
-			onpointerup={on_pointerup}
-			onpointercancel={on_pointerup}
+			class="BC-note-graph"
+			class:is-open={is_open}
+			class:is-animating={animating}
+			bind:this={frame}
+			style:height="{is_open ? frame_height : collapsed_height}px"
+			onpointerenter={(e) => e.pointerType === "mouse" && set_open(true)}
+			onpointerleave={(e) => e.pointerType === "mouse" && set_open(false)}
+			onpointerdown={() => set_open(true)}
 		>
-			<div
-				class="BC-note-graph-canvas"
-				bind:this={canvas}
-				style:transform="translate({pan.x}px, {pan.y}px) scale({zoom})"
-				style:width={graph_layout
-					? `${graph_layout.width}px`
-					: undefined}
-				style:height={graph_layout
-					? `${graph_layout.height}px`
-					: undefined}
-			>
-				{#if graph_layout}
-					<svg
-						class="BC-note-graph-edges"
-						width={graph_layout.width}
-						height={graph_layout.height}
-					>
-						{#each neighbourhood.edges as edge (`${edge.from}\u0000${edge.to}`)}
-							{@const line = edge_line(edge.from, edge.to)}
-							<line
-								class:is-highlighted={hovered === edge.from ||
-									hovered === edge.to}
-								class:is-faded={hovered_neighbours &&
-									hovered !== edge.from &&
-									hovered !== edge.to}
-								{...line}
+			<div class="BC-note-graph-controls">
+				{#each [{ label: "Up", key: "up" }, { label: "Down", key: "down" }] as const as dir (dir.key)}
+					<div class="BC-note-graph-control">
+						<span>{dir.label}</span>
+						{#if dir.key === "up"}
+							<FieldGroupLabelsSelector
+								cls="clickable-icon"
+								edge_field_groups={plugin.settings
+									.edge_field_groups}
+								bind:field_group_labels={
+									settings.up_group_labels
+								}
 							/>
-						{/each}
-					</svg>
-				{/if}
-
-				{#each neighbourhood.nodes as path (path)}
-					{@const node = placed.get(path)}
-					{@const more = neighbourhood.more.get(path)}
-					<div
-						class="BC-note-graph-node"
-						class:is-active={path === file_path}
-						class:is-more={!!more}
-						class:is-unplaced={!node}
-						class:is-faded={hovered_neighbours &&
-							!hovered_neighbours.has(path)}
-						data-path={path}
-						style:left={node
-							? `${node.x - node.width / 2}px`
-							: undefined}
-						style:top={node
-							? `${node.y - node.height / 2}px`
-							: undefined}
-						onmouseenter={() => (hovered = path)}
-						onmouseleave={() => (hovered = null)}
-					>
-						<span class="BC-note-graph-dot"></span>
-						{#if more}
-							<button
-								class="BC-note-graph-more"
-								onclick={() =>
-									(expanded = new Set([
-										...expanded,
-										more.group,
-									]))}
-							>
-								+{more.count} more
-							</button>
 						{:else}
-							<ObsidianLink
-								{plugin}
-								{path}
-								display={display_of(path)}
-								resolved={plugin.graph.get_node(path)
-									?.resolved ?? true}
+							<FieldGroupLabelsSelector
+								cls="clickable-icon"
+								edge_field_groups={plugin.settings
+									.edge_field_groups}
+								bind:field_group_labels={
+									settings.down_group_labels
+								}
 							/>
 						{/if}
+						<button
+							class="clickable-icon"
+							aria-label="Fewer levels {dir.key}"
+							disabled={settings[`${dir.key}_depth`] <= 0}
+							onclick={() =>
+								(settings[`${dir.key}_depth`] = Math.max(
+									0,
+									settings[`${dir.key}_depth`] - 1,
+								))}
+						>
+							-
+						</button>
+						<span class="bc:font-mono"
+							>{settings[`${dir.key}_depth`]}</span
+						>
+						<button
+							class="clickable-icon"
+							aria-label="More levels {dir.key}"
+							onclick={() => (settings[`${dir.key}_depth`] += 1)}
+						>
+							+
+						</button>
 					</div>
 				{/each}
+				{#if neighbourhood.truncated}
+					<span>Showing the first {MAX_NODES} notes.</span>
+				{/if}
 			</div>
+
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				class="BC-note-graph-viewport"
+				class:is-dragging={dragging}
+				bind:this={viewport}
+				onpointerdown={on_pointerdown}
+				onpointermove={on_pointermove}
+				onpointerup={on_pointerup}
+				onpointercancel={on_pointerup}
+			>
+				<div
+					class="BC-note-graph-canvas"
+					bind:this={canvas}
+					style:transform="translate({pan.x}px, {pan.y + shift_y}px)
+					scale({zoom})"
+					style:width={graph_layout
+						? `${graph_layout.width}px`
+						: undefined}
+					style:height={graph_layout
+						? `${graph_layout.height}px`
+						: undefined}
+				>
+					{#if graph_layout}
+						<svg
+							class="BC-note-graph-edges"
+							width={graph_layout.width}
+							height={graph_layout.height}
+						>
+							{#each neighbourhood.edges as edge (`${edge.from}\u0000${edge.to}`)}
+								{@const line = edge_line(edge.from, edge.to)}
+								<line
+									class:is-highlighted={hovered ===
+										edge.from || hovered === edge.to}
+									class:is-faded={hovered_neighbours &&
+										hovered !== edge.from &&
+										hovered !== edge.to}
+									{...line}
+								/>
+							{/each}
+						</svg>
+					{/if}
+
+					{#each neighbourhood.nodes as path (path)}
+						{@const node = placed.get(path)}
+						{@const more = neighbourhood.more.get(path)}
+						<div
+							class="BC-note-graph-node"
+							class:is-active={path === file_path}
+							class:is-more={!!more}
+							class:is-unplaced={!node}
+							class:is-faded={hovered_neighbours &&
+								!hovered_neighbours.has(path)}
+							data-path={path}
+							style:left={node
+								? `${node.x - node.width / 2}px`
+								: undefined}
+							style:top={node
+								? `${node.y - node.height / 2}px`
+								: undefined}
+							onmouseenter={() => (hovered = path)}
+							onmouseleave={() => (hovered = null)}
+						>
+							<span class="BC-note-graph-dot"></span>
+							{#if more}
+								<button
+									class="BC-note-graph-more"
+									onclick={() =>
+										(expanded = new Set([
+											...expanded,
+											more.group,
+										]))}
+								>
+									+{more.count} more
+								</button>
+							{:else}
+								<ObsidianLink
+									{plugin}
+									{path}
+									display={display_of(path)}
+									resolved={plugin.graph.get_node(path)
+										?.resolved ?? true}
+								/>
+							{/if}
+						</div>
+					{/each}
+				</div>
+			</div>
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				class="BC-note-graph-resize"
+				aria-label="Drag to resize"
+				onpointerdown={on_resize_down}
+				onpointermove={on_resize_move}
+				onpointerup={() => (resize = null)}
+				onpointercancel={() => (resize = null)}
+			></div>
 		</div>
 	</div>
 {/if}

@@ -194,37 +194,47 @@ Outputs to /styles.css, for Obsidian to use.
    Obsidian's own graph view (its --graph-* theme colours). */
 /* The note's pane becomes a column: the editor / reading view scrolls on
    top, the graph frame stays docked below it. */
-.BC-note-graph-host {
-	display: flex;
-	flex-direction: column;
-}
-
-.BC-note-graph-host > .markdown-source-view,
-.BC-note-graph-host > .markdown-reading-view {
-	flex: 1 1 0;
-	min-height: 0;
-}
-
-.BC-note-graph-container {
-	flex: 0 0 auto;
+.BC-note-graph-slot {
+	/* Keeps the collapsed height in the page; the frame floats over it. */
+	position: relative;
 }
 
 .BC-note-graph {
-	position: relative;
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	/* Above the note's text and CodeMirror's gutters (z-index 200). */
+	z-index: 210;
 	display: flex;
 	flex-direction: column;
-	border-top: var(--border-width) solid var(--background-modifier-border);
+	overflow: hidden;
 	padding: 0 var(--size-4-2);
+	border: var(--border-width) solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-primary);
+}
+
+.BC-note-graph.is-open {
+	box-shadow: var(--shadow-s);
+}
+
+.BC-note-graph.is-animating {
+	transition: height 150ms ease;
+}
+
+.BC-note-graph.is-animating .BC-note-graph-canvas {
+	transition: transform 150ms ease;
 }
 
 .BC-note-graph-resize {
 	position: absolute;
-	top: -3px;
+	bottom: 0;
 	left: 0;
 	right: 0;
 	height: 6px;
 	cursor: row-resize;
-	z-index: 1;
+	z-index: 3;
 }
 
 .BC-note-graph-resize:hover {
@@ -253,7 +263,7 @@ Outputs to /styles.css, for Obsidian to use.
 	font-size: var(--font-ui-smaller);
 }
 
-.BC-note-graph:hover .BC-note-graph-controls,
+.BC-note-graph.is-open .BC-note-graph-controls,
 .BC-note-graph-controls:focus-within {
 	opacity: 1;
 	pointer-events: auto;

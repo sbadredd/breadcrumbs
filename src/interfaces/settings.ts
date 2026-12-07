@@ -167,14 +167,14 @@ export interface BreadcrumbsSettings {
 				};
 			};
 
-			/** Top-down graph below the note: ancestors above it, descendants below. */
+			/** Left-to-right graph at the top of the note: ancestors left of it, descendants right. */
 			graph: {
 				enabled: boolean;
 				up_group_labels: string[];
 				down_group_labels: string[];
 				up_depth: number;
 				down_depth: number;
-				/** Height of the frame docked under the note, in px. */
+				/** Most the frame grows to while expanded, in px. */
 				frame_height: number;
 			};
 		};
